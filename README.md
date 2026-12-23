@@ -1,123 +1,92 @@
-# Control de Levitación Neumática
+# Control de levitación neumática
 
-Sistema de levitación neumática desarrollado para controlar la altura de una pelota dentro de un tubo mediante flujo de aire.
+> Control digital de la altura de una pelota suspendida por un flujo de aire dentro de un tubo.
 
-El proyecto integra identificación de sistemas, modelado dinámico, control PID digital, simulación en MATLAB/Simulink e implementación experimental utilizando un ESP32.
+| Materia o contexto | Año | Equipo | Plataforma |
+|---|---|---|---|
+| Sistemas de Control Digital | 2025 | 2 personas | ESP32 |
 
-## Tecnologías utilizadas
+<p align="center">
+  <img src="media/image-01.jpg" alt="Montaje del sistema de levitación neumática" width="300">
+</p>
 
-- ESP32
-- MATLAB
-- Simulink
-- Control PID digital
-- Identificación de sistemas
-- Sensor VL53L0X
-- PWM
-- Driver L298N
-- Impresión 3D
-- Arduino
+## Descripción
 
-## Sistema
+El sistema regula la altura de una pelota de ping-pong dentro de un tubo vertical de 70 cm mediante la velocidad de un ventilador. Un sensor láser mide la posición y un ESP32 ejecuta el controlador PID digital.
 
-La planta está compuesta por:
+El trabajo abarca la identificación experimental de la planta, el diseño y la simulación del controlador, y su validación sobre el sistema físico.
 
-- Tubo vertical de 70 cm
-- Pelota de ping-pong
-- Ventilador DC de 24 V
-- Driver L298N
-- Sensor de distancia VL53L0X
-- ESP32
+## Características principales
 
-El objetivo es mantener la pelota en una altura de referencia regulando la velocidad del ventilador mediante PWM.
+- Identificación de la planta a partir de la respuesta al escalón.
+- Sintonización por Ziegler-Nichols y ajuste experimental.
+- PID discreto con período de muestreo de 20 ms y derivada filtrada.
+- Anti-windup por integración condicional.
+- Ajuste de ganancias y referencia en tiempo real por puerto serie.
 
-Flujo general:
+## Arquitectura
 
-`Referencia → PID → PWM → Ventilador → Pelota → Sensor VL53L0X → ESP32`
+```mermaid
+flowchart LR
+    REF[Altura de referencia] --> PID[PID en ESP32]
+    PID -->|PWM| DRV[Driver L298N]
+    DRV --> FAN[Ventilador 24 V]
+    FAN --> BALL[Pelota]
+    BALL --> TOF[Sensor VL53L0X]
+    TOF -->|I2C| PID
+```
 
-## Identificación de la planta
+## Tecnologías
 
-El comportamiento dinámico del sistema fue identificado experimentalmente aplicando una señal escalón al ventilador y registrando la posición de la pelota.
+| Área | Herramientas |
+|---|---|
+| Firmware | C++, Arduino |
+| Modelado y simulación | MATLAB, Simulink |
+| Hardware | ESP32, VL53L0X, L298N, ventilador de 24 V, piezas impresas en 3D |
 
-Los datos obtenidos fueron procesados mediante MATLAB utilizando herramientas de identificación de sistemas.
+## Estructura del repositorio
 
-Se utilizó un modelo P3I para estimar los parámetros principales de la planta.
+```text
+pneumatic-levitation-control/
+├── esp32_main.ino          Controlador PID
+├── docs/Project_Report.pdf
+└── media/
+```
 
-## Control PID
+## Puesta en marcha
 
-El controlador fue diseñado inicialmente utilizando el método de Ziegler-Nichols.
+1. Instalar la librería `VL53L0X` en el Arduino IDE.
+2. Cargar `esp32_main.ino` al ESP32.
+3. Abrir el monitor serie a 115200 baudios y enviar los comandos:
 
-Durante las pruebas experimentales se realizaron ajustes adicionales para mejorar la estabilidad del sistema.
-
-El controlador se implementó en tiempo discreto con un período de muestreo de:
-
-`Ts = 20 ms`
-
-## Anti-Windup
-
-Se implementó un mecanismo de anti-windup mediante integración condicional.
-
-Esta estrategia evita que el término integral continúe acumulándose cuando el actuador se encuentra saturado, reduciendo sobreimpulsos y mejorando la estabilidad del sistema.
-
-## Simulación
-
-El sistema fue modelado y simulado en MATLAB/Simulink antes de su implementación física.
-
-El modelo incluye:
-
-- Planta identificada
-- Controlador PID digital
-- Dinámica del sensor
-- Señales de referencia
-- Visualización de la respuesta
-
-## Implementación experimental
-
-El controlador fue implementado en un ESP32.
-
-El sistema permite modificar mediante comunicación serial:
-
-- Kp
-- Ki
-- Kd
-- Referencia de altura
-- Tiempo de muestreo
-- Parámetros de filtrado
-
-También se visualizan en tiempo real variables como:
-
-- Altura
-- Error
-- Salida PID
-- PWM
+| Comando | Acción |
+|---|---|
+| `r 30` | Fijar la altura de referencia en 30 cm |
+| `p`, `i`, `d` + valor | Modificar las ganancias del PID |
+| `t 20` | Fijar el período de muestreo en ms |
 
 ## Resultados
 
-Las pruebas experimentales mostraron que el sistema puede seguir referencias de altura de manera estable.
+- Seguimiento estable de referencias de 20, 30 y 40 cm en el sistema físico.
+- En simulación, el tiempo de subida pasó de 5,22 s a 0,857 s con el controlador PID.
+- El anti-windup evitó que la pelota superara en exceso la altura de referencia.
 
-La incorporación del esquema anti-windup permitió obtener una llegada a la referencia más progresiva y reducir los efectos de saturación del actuador.
-
-## Archivos
-
-Código del ESP32:
-
-`esp32_main.ino`
-
+<p align="center">
+  <img src="media/respuesta-30cm.jpg" alt="Respuesta medida y simulada para una referencia de 30 cm" width="480">
+</p>
 
 ## Documentación
 
-El informe completo del proyecto está disponible aquí:
-
-[Ver informe del proyecto](docs/Project_Report.pdf)
+- [Informe completo del proyecto (PDF)](docs/Project_Report.pdf)
+- [Video del sistema en funcionamiento](media/video-01.mp4)
 
 ## Autores
 
-- Victor Curiel
-- Ximena Quenhan
+- Victor Gabriel Curiel Gonzalez
+- Ximena Lujan Quenhan Riveros
 
-Universidad Nacional de Asunción  
-Facultad de Ingeniería  
-Ingeniería Mecatrónica
+Ingeniería Mecatrónica, Facultad de Ingeniería, Universidad Nacional de Asunción (FIUNA).
 
 ## Licencia
 
-Este proyecto está distribuido bajo la licencia MIT.
+Distribuido bajo la licencia [MIT](LICENSE).
